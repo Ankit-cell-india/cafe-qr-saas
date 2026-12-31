@@ -82,6 +82,17 @@ function initializeSchema(db: Database.Database): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cafe_id INTEGER NOT NULL REFERENCES cafes(id) ON DELETE CASCADE,
+      customer_id INTEGER NULL REFERENCES customers(id) ON DELETE SET NULL,
+      redemption_id INTEGER NULL REFERENCES redemptions(id) ON DELETE SET NULL,
+      rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+      feedback_text TEXT NULL,
+      routed_to TEXT NOT NULL CHECK(routed_to IN ('GOOGLE', 'PRIVATE')),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_cafe_id ON users(cafe_id);
     CREATE INDEX IF NOT EXISTS idx_customers_cafe_phone ON customers(cafe_id, phone);
     CREATE INDEX IF NOT EXISTS idx_customers_cafe_dob ON customers(cafe_id, dob_month, dob_day);
@@ -90,6 +101,8 @@ function initializeSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_redemptions_cafe_status ON redemptions(cafe_id, status);
     CREATE INDEX IF NOT EXISTS idx_redemptions_code ON redemptions(code);
     CREATE INDEX IF NOT EXISTS idx_messages_log_cafe_created ON messages_log(cafe_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_reviews_cafe_created ON reviews(cafe_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_reviews_cafe_routed ON reviews(cafe_id, routed_to);
   `);
 }
 

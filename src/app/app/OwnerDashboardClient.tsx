@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  AlertTriangle,
   CheckCircle2,
   Coffee,
   ExternalLink,
@@ -12,16 +13,26 @@ import {
   Loader2,
   LogOut,
   Megaphone,
+  Phone,
   Plus,
   Printer,
   QrCode,
+  Save,
   Search,
   Send,
+  ShieldCheck,
   Sparkles,
+  Star,
   Ticket,
   Users,
 } from 'lucide-react';
-import type { Cafe, CampaignTriggerType, Offer, OfferType } from '@/lib/types';
+import type {
+  Cafe,
+  CampaignTriggerType,
+  Offer,
+  OfferType,
+  ReviewRoute,
+} from '@/lib/types';
 import { MONTHS_SHORT } from '@/lib/utils';
 
 type TabKey = 'home' | 'campaigns' | 'qr';
@@ -69,6 +80,24 @@ interface OverviewResponse {
   recentMessages: RecentMessageRow[];
 }
 
+interface OwnerReviewRow {
+  id: number;
+  rating: number;
+  feedback_text: string | null;
+  routed_to: ReviewRoute;
+  created_at: string;
+  customer_name: string | null;
+  customer_phone: string | null;
+}
+
+interface OwnerReviewsResponse {
+  avgRating: number;
+  totalReviews: number;
+  googleRedirects: number;
+  privateFeedbackCount: number;
+  reviews: OwnerReviewRow[];
+}
+
 interface QrSticker {
   tableNumber: number;
   url: string;
@@ -83,6 +112,10 @@ export default function OwnerDashboardClient({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [reviewsData, setReviewsData] = useState<OwnerReviewsResponse | null>(
+    null
+  );
+  const [reviewFilter, setReviewFilter] = useState<'private' | 'all'>('private');
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -112,6 +145,14 @@ export default function OwnerDashboardClient({
   const [creatingOffer, setCreatingOffer] = useState(false);
   const [offerError, setOfferError] = useState('');
 
+  // Google Review Shield settings state
+  const [googleUrlDraft, setGoogleUrlDraft] = useState('');
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsBanner, setSettingsBanner] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
   // QR generator state
   const [startTable, setStartTable] = useState('1');
   const [endTable, setEndTable] = useState('6');
@@ -121,13 +162,24 @@ export default function OwnerDashboardClient({
 
   const loadOverview = useCallback(async () => {
     try {
-      const res = await fetch('/api/owner/overview', { cache: 'no-store' });
-      if (res.status === 401) {
+      const [overviewRes, reviewsRes] = await Promise.all([
+        fetch('/api/owner/overview', { cache: 'no-store' }),
+        fetch('/api/owner/reviews', { cache: 'no-store' }),
+      ]);
+
+      if (overviewRes.status === 401 || reviewsRes.status === 401) {
         router.push('/login');
         return;
       }
-      const data = await res.json();
-      setOverview(data);
+
+      const overviewJson: OverviewResponse = await overviewRes.json();
+      setOverview(overviewJson);
+      setGoogleUrlDraft(overviewJson.cafe.google_review_url || '');
+
+      if (reviewsRes.ok) {
+        const reviewsJson: OwnerReviewsResponse = await reviewsRes.json();
+        setReviewsData(reviewsJson);
+      }
     } finally {
       setLoading(false);
     }
@@ -170,6 +222,14 @@ export default function OwnerDashboardClient({
       (c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)
     );
   }, [overview, searchQuery]);
+
+  const displayedReviews = useMemo(() => {
+    const list = reviewsData?.reviews || [];
+    if (reviewFilter === 'private') {
+      return list.filter((r) => r.routed_to === 'PRIVATE');
+    }
+    return list;
+  }, [reviewsData, reviewFilter]);
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -282,6 +342,42 @@ export default function OwnerDashboardClient({
       body: JSON.stringify({ id: offer.id, isActive: offer.is_active ? 0 : 1 }),
     });
     await loadOverview();
+  }
+
+  async function handleSaveReviewSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSettingsBanner(null);
+    setSavingSettings(true);
+    try {
+      const res = await fetch('/api/owner/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ googleReviewUrl: googleUrlDraft }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSettingsBanner({
+          type: 'error',
+          text: data.error || 'Could not save Google review link.',
+        });
+        return;
+      }
+      setGoogleUrlDraft(data.googleReviewUrl || '');
+      setSettingsBanner({
+        type: 'success',
+        text: data.googleReviewUrl
+          ? 'Google Review Shield link saved! 4–5★ guests will now be guided here.'
+          : 'Google review link cleared. 4–5★ guests will see a warm thank-you card.',
+      });
+      await loadOverview();
+    } catch {
+      setSettingsBanner({
+        type: 'error',
+        text: 'Network error while saving settings.',
+      });
+    } finally {
+      setSavingSettings(false);
+    }
   }
 
   async function handleGenerateQr(e?: React.FormEvent) {
@@ -531,6 +627,161 @@ export default function OwnerDashboardClient({
                 <p className="mt-1 text-xs font-medium text-stone-600">
                   Guests with 2+ visits
                 </p>
+              </div>
+            </div>
+
+            {/* V2: Reviews & Private Feedback Shield Card (Crisp Solid White) */}
+            <div className="overflow-hidden rounded-[24px] border border-stone-200/90 bg-white shadow-sm">
+              <div className="flex flex-col justify-between gap-4 border-b border-stone-100 p-5 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-stone-950">
+                      Reviews &amp; Private Feedback
+                    </h2>
+                    <p className="text-xs text-stone-500">
+                      4–5★ guests route to Google Maps • 1–3★ alerts come
+                      privately to you
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-900">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                    <span className="tabular-nums">
+                      {reviewsData && reviewsData.totalReviews > 0
+                        ? reviewsData.avgRating.toFixed(1)
+                        : '—'}
+                    </span>
+                    <span className="font-medium text-stone-500">Avg</span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900">
+                    <span className="tabular-nums">
+                      {reviewsData?.googleRedirects ?? 0}
+                    </span>
+                    <span className="font-medium text-emerald-700">
+                      Google (4–5★)
+                    </span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-900">
+                    <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+                    <span className="tabular-nums">
+                      {reviewsData?.privateFeedbackCount ?? 0}
+                    </span>
+                    <span className="font-medium text-rose-700">
+                      Private Alerts
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/70 px-5 py-2.5">
+                <div className="inline-flex gap-1 rounded-full bg-stone-200/70 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setReviewFilter('private')}
+                    className={
+                      reviewFilter === 'private'
+                        ? 'rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-950 shadow-sm'
+                        : 'rounded-full px-3 py-1 text-xs font-semibold text-stone-600 hover:text-stone-900'
+                    }
+                  >
+                    Private Alerts (1–3★)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReviewFilter('all')}
+                    className={
+                      reviewFilter === 'all'
+                        ? 'rounded-full bg-white px-3 py-1 text-xs font-bold text-stone-950 shadow-sm'
+                        : 'rounded-full px-3 py-1 text-xs font-semibold text-stone-600 hover:text-stone-900'
+                    }
+                  >
+                    All Recent ({reviewsData?.reviews.length ?? 0})
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('qr')}
+                  className="text-xs font-semibold text-amber-800 hover:underline"
+                >
+                  Configure Google Link →
+                </button>
+              </div>
+
+              <div className="divide-y divide-stone-100">
+                {displayedReviews.length === 0 ? (
+                  <div className="px-5 py-8 text-center text-xs text-stone-500">
+                    {reviewFilter === 'private'
+                      ? 'No private 1–3★ alerts yet — all quiet! When a guest submits private feedback after redeeming a pass, it will appear right here with their phone number.'
+                      : 'No ratings recorded yet. Ratings appear automatically right after staff redeems a guest pass.'}
+                  </div>
+                ) : (
+                  displayedReviews.map((rev) => {
+                    const isPrivate = rev.routed_to === 'PRIVATE';
+                    return (
+                      <div
+                        key={rev.id}
+                        className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-start"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={
+                                isPrivate
+                                  ? 'inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-800'
+                                  : 'inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800'
+                              }
+                            >
+                              <Star className="h-3 w-3 fill-current" />
+                              {rev.rating}/5
+                            </span>
+
+                            <span className="text-sm font-bold text-stone-950">
+                              {rev.customer_name || 'Walk-in Guest'}
+                            </span>
+
+                            {rev.customer_phone && (
+                              <a
+                                href={`tel:+91${rev.customer_phone}`}
+                                className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-stone-800 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
+                              >
+                                <Phone className="h-3 w-3 text-emerald-700" />
+                                +91 {rev.customer_phone}
+                              </a>
+                            )}
+
+                            <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-stone-600">
+                              {isPrivate ? 'PRIVATE' : 'GOOGLE'}
+                            </span>
+                          </div>
+
+                          {rev.feedback_text ? (
+                            <p className="text-sm leading-relaxed text-stone-700">
+                              &ldquo;{rev.feedback_text}&rdquo;
+                            </p>
+                          ) : (
+                            <p className="text-xs italic text-stone-400">
+                              {isPrivate
+                                ? 'No written comment left.'
+                                : 'Routed to Google Maps review page.'}
+                            </p>
+                          )}
+                        </div>
+
+                        <span className="shrink-0 font-mono text-[11px] text-stone-400">
+                          {rev.created_at}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -930,6 +1181,72 @@ export default function OwnerDashboardClient({
         {/* TAB 3: QR & OFFERS */}
         {activeTab === 'qr' && (
           <div className="space-y-6">
+            {/* V2: Google Review Shield Settings Card (hidden when printing) */}
+            <form
+              onSubmit={handleSaveReviewSettings}
+              className="no-print rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm"
+            >
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold text-stone-950">
+                      Google Review Shield Settings
+                    </h2>
+                    <p className="mt-0.5 text-xs text-stone-500">
+                      Guests who rate 4–5★ after redeeming their pass are sent
+                      straight to your Google Maps review link. 1–3★ ratings
+                      stay private in your dashboard.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <input
+                  type="url"
+                  value={googleUrlDraft}
+                  onChange={(e) => setGoogleUrlDraft(e.target.value)}
+                  placeholder="https://g.page/r/your-cafe-id/review"
+                  className="flex-1 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm text-stone-950 outline-none transition placeholder:text-stone-400 focus:border-amber-600 focus:bg-white"
+                />
+                <button
+                  type="submit"
+                  disabled={savingSettings}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-stone-950 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.97] disabled:opacity-60"
+                >
+                  {savingSettings ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-3.5 w-3.5" />
+                      Save Review Link
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {settingsBanner && (
+                <div
+                  className={
+                    settingsBanner.type === 'success'
+                      ? 'mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800'
+                      : 'mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700'
+                  }
+                >
+                  {settingsBanner.type === 'success' && (
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>{settingsBanner.text}</span>
+                </div>
+              )}
+            </form>
+
             {/* Offers Section (hidden when printing, solid crisp white surfaces) */}
             <div className="no-print grid gap-6 lg:grid-cols-5">
               <form

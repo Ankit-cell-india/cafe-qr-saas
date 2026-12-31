@@ -3,6 +3,7 @@ export type UserRole = 'SUPER_ADMIN' | 'CAFE_OWNER';
 export type OfferType = 'WELCOME' | 'BIRTHDAY' | 'FESTIVAL' | 'WINBACK';
 export type CampaignTriggerType = 'BIRTHDAY' | 'WINBACK' | 'FESTIVAL';
 export type RedemptionStatus = 'ISSUED' | 'REDEEMED';
+export type ReviewRoute = 'GOOGLE' | 'PRIVATE';
 
 export interface Cafe {
   id: number;
@@ -71,6 +72,17 @@ export interface MessageLog {
   message_body: string;
   channel: string;
   status: string;
+  created_at: string;
+}
+
+export interface Review {
+  id: number;
+  cafe_id: number;
+  customer_id: number | null;
+  redemption_id: number | null;
+  rating: number;
+  feedback_text: string | null;
+  routed_to: ReviewRoute;
   created_at: string;
 }
 

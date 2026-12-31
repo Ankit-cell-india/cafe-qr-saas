@@ -9,7 +9,10 @@ import {
   Gift,
   KeyRound,
   Loader2,
+  Send,
+  ShieldCheck,
   Sparkles,
+  Star,
   Ticket,
 } from 'lucide-react';
 import { MONTHS_SHORT } from '@/lib/utils';
@@ -23,6 +26,7 @@ interface CafePublicInfo {
 }
 
 interface DiscountPass {
+  customerId?: number;
   redemptionId: number;
   code: string;
   discountPercent: number;
@@ -62,6 +66,19 @@ export default function CustomerQrClient({
   const [redeeming, setRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState('');
 
+  // V2: Google Review Shield (1-5 Star Rating Router) state
+  const [selectedRating, setSelectedRating] = useState<number>(0);
+  const [hoverRating, setHoverRating] = useState<number>(0);
+  const [reviewStep, setReviewStep] = useState<
+    'idle' | 'google_ready' | 'private_form' | 'private_sent'
+  >('idle');
+  const [feedbackText, setFeedbackText] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [resolvedGoogleUrl, setResolvedGoogleUrl] = useState<string | null>(
+    cafe.googleReviewUrl
+  );
+
   async function handleCheckin(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -87,6 +104,7 @@ export default function CustomerQrClient({
         return;
       }
       setPass(data.pass);
+      setResolvedGoogleUrl(data.pass?.googleReviewUrl ?? cafe.googleReviewUrl);
     } catch {
       setError('Connection hiccup — please tap again.');
     } finally {
@@ -120,6 +138,74 @@ export default function CustomerQrClient({
     }
   }
 
+  async function handleStarTap(star: number) {
+    if (!pass || reviewSubmitting) return;
+    setSelectedRating(star);
+    setReviewError('');
+
+    if (star >= 4) {
+      setReviewSubmitting(true);
+      try {
+        const res = await fetch('/api/public/review', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cafeSlug: cafe.slug,
+            customerId: pass.customerId ?? null,
+            redemptionId: pass.redemptionId,
+            rating: star,
+            feedbackText: null,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setReviewError(data.error || 'Could not record your rating.');
+          return;
+        }
+        setResolvedGoogleUrl(data.googleReviewUrl ?? pass.googleReviewUrl ?? null);
+        setReviewStep('google_ready');
+      } catch {
+        setReviewError('Connection hiccup — please tap again.');
+      } finally {
+        setReviewSubmitting(false);
+      }
+    } else {
+      setReviewStep('private_form');
+    }
+  }
+
+  async function handlePrivateFeedbackSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pass || selectedRating < 1 || selectedRating > 3) return;
+    setReviewError('');
+    setReviewSubmitting(true);
+    try {
+      const res = await fetch('/api/public/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cafeSlug: cafe.slug,
+          customerId: pass.customerId ?? null,
+          redemptionId: pass.redemptionId,
+          rating: selectedRating,
+          feedbackText: feedbackText.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setReviewError(data.error || 'Could not send your feedback.');
+        return;
+      }
+      setReviewStep('private_sent');
+    } catch {
+      setReviewError('Connection hiccup — please try sending again.');
+    } finally {
+      setReviewSubmitting(false);
+    }
+  }
+
+  const activeStarDisplay = hoverRating || selectedRating;
+
   return (
     <div className="cafe-ambient-mesh relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-6">
       {/* Cafe-tinted refractive ambient depth orbs behind glass */}
@@ -138,7 +224,7 @@ export default function CustomerQrClient({
         className="pointer-events-none fixed -left-24 top-1/3 h-64 w-64 rounded-full bg-amber-300/30 blur-3xl"
       />
 
-      <div className="relative z-10 w-full max-w-md">
+      <div className="relative z-10 w-full max-w-md space-y-4">
         {!pass ? (
           <div className="liquid-glass overflow-hidden rounded-[32px]">
             <div
@@ -311,169 +397,331 @@ export default function CustomerQrClient({
             )}
           </div>
         ) : (
-          <div className="liquid-glass pass-reveal overflow-hidden rounded-[32px]">
-            <div
-              className="relative overflow-hidden px-6 pb-8 pt-6 text-white"
-              style={{
-                background:
-                  pass.status === 'REDEEMED'
-                    ? 'linear-gradient(145deg, #15803d 0%, #166534 100%)'
-                    : `linear-gradient(145deg, ${pass.accentColor}f2 0%, ${pass.accentColor}cc 100%)`,
-              }}
-            >
-              <div className="pass-shimmer-overlay" aria-hidden="true" />
+          <>
+            <div className="liquid-glass pass-reveal overflow-hidden rounded-[32px]">
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/60"
-              />
+                className="relative overflow-hidden px-6 pb-8 pt-6 text-white"
+                style={{
+                  background:
+                    pass.status === 'REDEEMED'
+                      ? 'linear-gradient(145deg, #15803d 0%, #166534 100%)'
+                      : `linear-gradient(145deg, ${pass.accentColor}f2 0%, ${pass.accentColor}cc 100%)`,
+                }}
+              >
+                <div className="pass-shimmer-overlay" aria-hidden="true" />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/60"
+                />
 
-              <div className="relative z-10 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-white/95">
-                <span className="drop-shadow-sm">{pass.cafeName}</span>
-                <span className="rounded-full border border-white/35 bg-white/20 px-3 py-0.5 backdrop-blur-md">
-                  Visit #{pass.visitCount}
-                </span>
-              </div>
-
-              <div className="relative z-10 mt-6 text-center">
-                <div className="inline-flex items-baseline gap-1.5 drop-shadow-sm">
-                  <span className="text-6xl font-black tracking-tight tabular-nums">
-                    {pass.discountPercent}%
+                <div className="relative z-10 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-white/95">
+                  <span className="drop-shadow-sm">{pass.cafeName}</span>
+                  <span className="rounded-full border border-white/35 bg-white/20 px-3 py-0.5 backdrop-blur-md">
+                    Visit #{pass.visitCount}
                   </span>
-                  <span className="text-2xl font-extrabold uppercase">OFF</span>
                 </div>
-                <p className="mt-1.5 text-sm font-semibold text-white/95">
-                  {pass.offerTitle}
-                </p>
-              </div>
-            </div>
 
-            {/* Ticket perforated divider */}
-            <div className="relative flex items-center justify-between px-4">
-              <div className="-ml-7 h-6 w-6 rounded-full bg-stone-900/10 shadow-inner" />
-              <div className="w-full border-t-2 border-dashed border-stone-400/40" />
-              <div className="-mr-7 h-6 w-6 rounded-full bg-stone-900/10 shadow-inner" />
-            </div>
-
-            <div className="space-y-4 p-6">
-              {/* Crisp solid white pass code card (no glass-on-glass) */}
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-4 text-center shadow-sm">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-stone-500">
-                  Instant Pass Code
-                </p>
-                <p className="mt-1 font-mono text-2xl font-extrabold tracking-widest text-stone-950">
-                  {pass.code}
-                </p>
-                <p className="mt-1 text-xs text-stone-600">
-                  Guest:{' '}
-                  <strong className="text-stone-950">{pass.customerName}</strong>
-                  {pass.tableNumber ? ` • Table ${pass.tableNumber}` : ''}
-                </p>
+                <div className="relative z-10 mt-6 text-center">
+                  <div className="inline-flex items-baseline gap-1.5 drop-shadow-sm">
+                    <span className="text-6xl font-black tracking-tight tabular-nums">
+                      {pass.discountPercent}%
+                    </span>
+                    <span className="text-2xl font-extrabold uppercase">OFF</span>
+                  </div>
+                  <p className="mt-1.5 text-sm font-semibold text-white/95">
+                    {pass.offerTitle}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 text-xs text-stone-700 shadow-sm">
-                <span className="inline-flex items-center gap-1.5 font-semibold">
-                  <Calendar className="h-3.5 w-3.5 text-stone-500" />
-                  Valid Today
-                </span>
-                <span className="font-bold text-stone-950">
-                  {pass.validDate}
-                </span>
+              {/* Ticket perforated divider */}
+              <div className="relative flex items-center justify-between px-4">
+                <div className="-ml-7 h-6 w-6 rounded-full bg-stone-900/10 shadow-inner" />
+                <div className="w-full border-t-2 border-dashed border-stone-400/40" />
+                <div className="-mr-7 h-6 w-6 rounded-full bg-stone-900/10 shadow-inner" />
               </div>
 
-              {pass.status === 'REDEEMED' ? (
-                <div className="space-y-3">
+              <div className="space-y-4 p-6">
+                {/* Crisp solid white pass code card (no glass-on-glass) */}
+                <div className="rounded-2xl border border-stone-200/90 bg-white p-4 text-center shadow-sm">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-stone-500">
+                    Instant Pass Code
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-extrabold tracking-widest text-stone-950">
+                    {pass.code}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-600">
+                    Guest:{' '}
+                    <strong className="text-stone-950">{pass.customerName}</strong>
+                    {pass.tableNumber ? ` • Table ${pass.tableNumber}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 text-xs text-stone-700 shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Calendar className="h-3.5 w-3.5 text-stone-500" />
+                    Valid Today
+                  </span>
+                  <span className="font-bold text-stone-950">
+                    {pass.validDate}
+                  </span>
+                </div>
+
+                {pass.status === 'REDEEMED' ? (
                   <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-900 shadow-sm">
                     <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                     Pass Redeemed — Enjoy your meal!
                   </div>
-
-                  {pass.googleReviewUrl && (
-                    <a
-                      href={pass.googleReviewUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-xs font-bold text-stone-800 shadow-sm transition hover:bg-stone-50 active:scale-[0.99]"
-                    >
-                      Loved the vibe? Leave a quick Google Review
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
-                </div>
-              ) : !showPinPad ? (
-                <div className="space-y-2.5">
-                  <p className="text-center text-xs font-medium text-stone-700">
-                    Show this screen to your server while billing.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowPinPad(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-950 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-stone-800 active:scale-[0.985]"
-                  >
-                    <KeyRound className="h-4 w-4" />
-                    Staff: Tap to Redeem
-                  </button>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleStaffRedeem}
-                  className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wide text-stone-800">
-                      Enter 4-Digit Staff PIN
-                    </span>
+                ) : !showPinPad ? (
+                  <div className="space-y-2.5">
+                    <p className="text-center text-xs font-medium text-stone-700">
+                      Show this screen to your server while billing.
+                    </p>
                     <button
                       type="button"
-                      onClick={() => {
-                        setShowPinPad(false);
-                        setRedeemError('');
-                      }}
-                      className="text-xs font-semibold text-stone-500 hover:text-stone-900"
+                      onClick={() => setShowPinPad(true)}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-950 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-stone-800 active:scale-[0.985]"
                     >
-                      Cancel
+                      <KeyRound className="h-4 w-4" />
+                      Staff: Tap to Redeem
                     </button>
                   </div>
-
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    autoFocus
-                    value={pin}
-                    onChange={(e) =>
-                      setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))
-                    }
-                    placeholder="••••"
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50 py-2.5 text-center font-mono text-2xl tracking-[0.5em] text-stone-950 outline-none focus:border-stone-900 focus:bg-white"
-                  />
-
-                  {redeemError && (
-                    <p className="text-center text-xs font-semibold text-rose-600">
-                      {redeemError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={redeeming || pin.length < 4}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.985] disabled:opacity-50"
+                ) : (
+                  <form
+                    onSubmit={handleStaffRedeem}
+                    className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
                   >
-                    {redeeming ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Verifying...
-                      </>
-                    ) : (
-                      'Confirm Redemption'
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wide text-stone-800">
+                        Enter 4-Digit Staff PIN
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPinPad(false);
+                          setRedeemError('');
+                        }}
+                        className="text-xs font-semibold text-stone-500 hover:text-stone-900"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      autoFocus
+                      value={pin}
+                      onChange={(e) =>
+                        setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))
+                      }
+                      placeholder="••••"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 py-2.5 text-center font-mono text-2xl tracking-[0.5em] text-stone-950 outline-none focus:border-stone-900 focus:bg-white"
+                    />
+
+                    {redeemError && (
+                      <p className="text-center text-xs font-semibold text-rose-600">
+                        {redeemError}
+                      </p>
                     )}
-                  </button>
-                </form>
-              )}
+
+                    <button
+                      type="submit"
+                      disabled={redeeming || pin.length < 4}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.985] disabled:opacity-50"
+                    >
+                      {redeeming ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Verifying...
+                        </>
+                      ) : (
+                        'Confirm Redemption'
+                      )}
+                    </button>
+                  </form>
+                )}
+              </div>
             </div>
-          </div>
+
+            {/* V2: Post-Redemption Liquid Glass Rating Card (Google Review Shield) */}
+            {pass.status === 'REDEEMED' && (
+              <div className="liquid-glass pass-reveal rounded-[28px] p-5">
+                {reviewStep === 'idle' && (
+                  <div className="text-center">
+                    <p className="text-sm font-bold text-stone-950">
+                      How was your experience today?
+                    </p>
+                    <p className="mt-0.5 text-xs text-stone-600">
+                      Tap a star to share quick feedback with {pass.cafeName}
+                    </p>
+
+                    <div
+                      className="mt-4 flex items-center justify-center gap-2"
+                      onMouseLeave={() => setHoverRating(0)}
+                    >
+                      {[1, 2, 3, 4, 5].map((star) => {
+                        const lit = star <= activeStarDisplay;
+                        return (
+                          <button
+                            key={star}
+                            type="button"
+                            disabled={reviewSubmitting}
+                            aria-label={`Rate ${star} out of 5 stars`}
+                            onMouseEnter={() => setHoverRating(star)}
+                            onClick={() => handleStarTap(star)}
+                            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-stone-200/90 bg-white shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-amber-300 active:scale-95 disabled:opacity-60"
+                          >
+                            <Star
+                              className={
+                                lit
+                                  ? 'h-6 w-6 fill-amber-400 text-amber-500'
+                                  : 'h-6 w-6 text-stone-300'
+                              }
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {reviewSubmitting && (
+                      <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Saving your rating...
+                      </div>
+                    )}
+
+                    {reviewError && (
+                      <p className="mt-3 text-xs font-semibold text-rose-600">
+                        {reviewError}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {reviewStep === 'google_ready' && (
+                  <div className="space-y-3 text-center">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+                      <Sparkles className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-base font-bold text-stone-950">
+                        Thank you for the {selectedRating}-star love!
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-stone-700">
+                        {resolvedGoogleUrl
+                          ? `We're thrilled you enjoyed ${pass.cafeName}. A quick 10-second Google review helps our local cafe hugely!`
+                          : `We're so glad you had a great time at ${pass.cafeName}. Hope to see you back at your favourite table soon!`}
+                      </p>
+                    </div>
+
+                    {resolvedGoogleUrl && (
+                      <a
+                        href={resolvedGoogleUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ backgroundColor: pass.accentColor }}
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105 active:scale-[0.985]"
+                      >
+                        Leave a Quick Google Review ⭐
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {reviewStep === 'private_form' && (
+                  <form
+                    onSubmit={handlePrivateFeedbackSubmit}
+                    className="space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            aria-label={`Change rating to ${star} stars`}
+                            onClick={() => handleStarTap(star)}
+                            className="p-0.5 transition active:scale-90"
+                          >
+                            <Star
+                              className={
+                                star <= selectedRating
+                                  ? 'h-5 w-5 fill-amber-400 text-amber-500'
+                                  : 'h-5 w-5 text-stone-300'
+                              }
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600">
+                        Direct to Owner
+                      </span>
+                    </div>
+
+                    <p className="text-xs font-medium leading-relaxed text-stone-800">
+                      We&apos;re sorry we missed the mark. Tell the owner
+                      directly so we can fix it.
+                    </p>
+
+                    <textarea
+                      rows={3}
+                      required
+                      value={feedbackText}
+                      onChange={(e) => setFeedbackText(e.target.value)}
+                      placeholder="What could we have done better today? (food, service, seating...)"
+                      className="w-full rounded-2xl border border-stone-300/90 bg-white p-3 text-sm text-stone-950 shadow-sm outline-none placeholder:text-stone-400 focus:border-stone-700 focus:ring-2 focus:ring-stone-900/10"
+                    />
+
+                    {reviewError && (
+                      <p className="text-xs font-semibold text-rose-600">
+                        {reviewError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={reviewSubmitting || feedbackText.trim().length < 2}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-950 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.985] disabled:opacity-50"
+                    >
+                      {reviewSubmitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Sending Privately...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-4 w-4" />
+                          Send Private Note to Manager
+                        </>
+                      )}
+                    </button>
+                  </form>
+                )}
+
+                {reviewStep === 'private_sent' && (
+                  <div className="space-y-2 text-center">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-bold text-stone-950">
+                      Sent privately to the manager
+                    </p>
+                    <p className="text-xs leading-relaxed text-stone-700">
+                      Thank you for speaking up honestly. The owner of{' '}
+                      {pass.cafeName} has received your note so we can make your
+                      next visit much better.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
 
-        <p className="mt-4 text-center text-[11px] font-medium text-stone-500">
+        <p className="text-center text-[11px] font-medium text-stone-500">
           Powered by TableBrew
         </p>
       </div>

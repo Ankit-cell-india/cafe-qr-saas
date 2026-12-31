@@ -167,6 +167,7 @@ export async function POST(req: NextRequest) {
         .run(cafe.id, customerId, welcomeOffer.id, code, tableNumber, nowSqlite);
 
       return {
+        customerId,
         redemptionId: Number(redemptionInfo.lastInsertRowid),
         code,
         visitCount,
@@ -181,6 +182,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       pass: {
+        customerId: result.customerId,
         redemptionId: result.redemptionId,
         code: result.code,
         discountPercent: welcomeOffer.discount_percent,

@@ -10,7 +10,163 @@
 body {
   font-family: var(--font-inter);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+/* =========================================================
+   Apple Liquid Glass Surface System (iOS 26 inspired)
+   ========================================================= */
+
+@keyframes cafeMeshDrift {
+  0% {
+    background-position: 0% 50%, 100% 0%, 50% 100%, 0% 0%;
+  }
+  50% {
+    background-position: 100% 40%, 20% 80%, 30% 10%, 0% 0%;
+  }
+  100% {
+    background-position: 0% 50%, 100% 0%, 50% 100%, 0% 0%;
+  }
+}
+
+@keyframes liquidPassReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes liquidShimmerSweep {
+  0% {
+    transform: translateX(-135%) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(235%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.cafe-ambient-mesh {
+  background-color: #f6efe6;
+  background-image:
+    radial-gradient(at 12% 10%, rgba(194, 109, 45, 0.24) 0px, transparent 52%),
+    radial-gradient(at 88% 14%, rgba(234, 179, 102, 0.26) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, rgba(111, 64, 34, 0.18) 0px, transparent 54%),
+    radial-gradient(at 16% 85%, rgba(245, 214, 176, 0.45) 0px, transparent 55%),
+    linear-gradient(155deg, #fbf7f1 0%, #f3e8da 52%, #efe1d0 100%);
+  background-size: 145% 145%, 145% 145%, 145% 145%, 100% 100%, 100% 100%;
+  animation: cafeMeshDrift 24s ease-in-out infinite;
+}
+
+.liquid-glass {
+  position: relative;
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(255, 255, 255, 0.50) 52%,
+    rgba(255, 252, 247, 0.64) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 2px rgba(92, 54, 24, 0.07),
+    0 20px 44px -18px rgba(56, 32, 12, 0.22),
+    0 4px 14px -4px rgba(56, 32, 12, 0.08);
+}
+
+.liquid-glass-pill {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.54) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1px rgba(84, 52, 26, 0.08),
+    0 12px 30px -12px rgba(48, 28, 12, 0.2),
+    0 2px 6px -1px rgba(48, 28, 12, 0.07);
+}
+
+.liquid-glass-interactive {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.liquid-glass-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 1px 0 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 2px rgba(92, 54, 24, 0.08),
+    0 26px 52px -18px rgba(56, 32, 12, 0.26),
+    0 6px 16px -4px rgba(56, 32, 12, 0.09);
+}
+
+.liquid-glass-interactive:active {
+  transform: scale(0.988);
+}
+
+.pass-reveal {
+  animation: liquidPassReveal 540ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+.pass-shimmer-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.pass-shimmer-overlay::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: liquidShimmerSweep 1.35s cubic-bezier(0.25, 0.8, 0.25, 1) 180ms 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cafe-ambient-mesh,
+  .pass-reveal,
+  .pass-shimmer-overlay::after {
+    animation: none !important;
+  }
+}
+
+/* =========================================================
+   Printable A4 Table QR Sticker Reset (High-Contrast White)
+   ========================================================= */
 
 @media print {
   @page {
@@ -19,11 +175,23 @@ body {
   }
 
   html,
-  body {
+  body,
+  .cafe-ambient-mesh {
     background: #ffffff !important;
+    background-image: none !important;
     color: #111111 !important;
     margin: 0 !important;
     padding: 0 !important;
+    animation: none !important;
+  }
+
+  .liquid-glass,
+  .liquid-glass-pill {
+    background: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #18181b !important;
   }
 
   .no-print {
@@ -33,6 +201,7 @@ body {
   .print-only-container {
     display: block !important;
     background: #ffffff !important;
+    color: #111111 !important;
     padding: 0 !important;
     margin: 0 !important;
     border: none !important;
@@ -49,6 +218,7 @@ body {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     background: #ffffff !important;
+    color: #111111 !important;
     border: 1.5px solid #18181b !important;
     box-shadow: none !important;
     border-radius: 14px !important;

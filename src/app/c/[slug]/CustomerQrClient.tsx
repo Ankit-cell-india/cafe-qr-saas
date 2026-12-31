@@ -121,38 +121,55 @@ export default function CustomerQrClient({
   }
 
   return (
-    <div
-      className="flex min-h-screen flex-col items-center justify-center px-4 py-6"
-      style={{
-        background: `radial-gradient(circle at top, ${cafe.accentColor}1c 0%, #FAF6F0 45%, #F5EFE6 100%)`,
-      }}
-    >
-      <div className="w-full max-w-md">
+    <div className="cafe-ambient-mesh relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-6">
+      {/* Cafe-tinted refractive ambient depth orbs behind glass */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-28 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full opacity-35 blur-3xl"
+        style={{ backgroundColor: cafe.accentColor }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -bottom-24 -right-20 h-72 w-72 rounded-full opacity-25 blur-3xl"
+        style={{ backgroundColor: cafe.accentColor }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-24 top-1/3 h-64 w-64 rounded-full bg-amber-300/30 blur-3xl"
+      />
+
+      <div className="relative z-10 w-full max-w-md">
         {!pass ? (
-          <div className="overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-xl shadow-stone-900/5">
+          <div className="liquid-glass overflow-hidden rounded-[32px]">
             <div
-              className="px-6 pb-5 pt-6 text-white"
-              style={{ backgroundColor: cafe.accentColor }}
+              className="relative px-6 pb-5 pt-6 text-white"
+              style={{
+                background: `linear-gradient(145deg, ${cafe.accentColor}f0 0%, ${cafe.accentColor}cc 100%)`,
+              }}
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/50"
+              />
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/30 bg-white/20 shadow-inner backdrop-blur-md">
                     <Coffee className="h-5 w-5 text-white" />
                   </div>
-                  <span className="text-lg font-bold tracking-tight">
+                  <span className="text-lg font-bold tracking-tight drop-shadow-sm">
                     {cafe.name}
                   </span>
                 </div>
                 {tableNumber && (
-                  <span className="rounded-full bg-black/20 px-3 py-1 text-xs font-semibold tracking-wide text-white">
+                  <span className="rounded-full border border-white/30 bg-black/20 px-3 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-md">
                     Table {tableNumber}
                   </span>
                 )}
               </div>
 
-              <div className="mt-4 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-white/90" />
-                <p className="text-sm font-medium text-white/95">
+              <div className="mt-4 flex items-center gap-2 rounded-2xl border border-white/20 bg-black/10 px-3.5 py-2 backdrop-blur-sm">
+                <Sparkles className="h-4 w-4 shrink-0 text-amber-100" />
+                <p className="text-xs font-semibold text-white sm:text-sm">
                   {welcomeOffer
                     ? `Unlock ${welcomeOffer.discountPercent}% OFF right now — takes 15 seconds`
                     : 'Join our table club for instant treats'}
@@ -162,7 +179,7 @@ export default function CustomerQrClient({
 
             {cafe.status === 'paused' || !welcomeOffer ? (
               <div className="p-6 text-center">
-                <p className="text-sm font-medium text-stone-600">
+                <p className="rounded-2xl bg-white/90 p-4 text-sm font-medium text-stone-700 shadow-sm">
                   Instant table offers are currently unavailable for {cafe.name}.
                   Please ask your server for today&apos;s specials!
                 </p>
@@ -170,7 +187,7 @@ export default function CustomerQrClient({
             ) : (
               <form onSubmit={handleCheckin} className="space-y-4 p-6">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-800">
                     Your Name
                   </label>
                   <input
@@ -180,16 +197,16 @@ export default function CustomerQrClient({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Aarav Sharma"
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50/60 px-3.5 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:bg-white"
+                    className="w-full rounded-2xl border border-stone-300/90 bg-white px-4 py-3 text-sm font-medium text-stone-950 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-stone-700 focus:ring-2 focus:ring-stone-900/10"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-stone-800">
                     Mobile Number (10 digits)
                   </label>
-                  <div className="flex overflow-hidden rounded-xl border border-stone-300 bg-stone-50/60 focus-within:border-stone-500 focus-within:bg-white">
-                    <span className="flex items-center border-r border-stone-200 bg-stone-100 px-3 text-sm font-semibold text-stone-600">
+                  <div className="flex overflow-hidden rounded-2xl border border-stone-300/90 bg-white shadow-sm focus-within:border-stone-700 focus-within:ring-2 focus-within:ring-stone-900/10">
+                    <span className="flex items-center border-r border-stone-200 bg-stone-100 px-3.5 text-sm font-bold text-stone-700">
                       +91
                     </span>
                     <input
@@ -202,14 +219,14 @@ export default function CustomerQrClient({
                         setPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))
                       }
                       placeholder="9876543210"
-                      className="w-full bg-transparent px-3.5 py-2.5 text-sm tracking-wide text-stone-900 outline-none"
+                      className="w-full bg-white px-3.5 py-3 text-sm font-medium tracking-wide text-stone-950 outline-none placeholder:text-stone-400"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-stone-600">
-                    <Gift className="h-3.5 w-3.5 text-stone-500" />
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-stone-800">
+                    <Gift className="h-3.5 w-3.5 text-stone-600" />
                     Birthday (for free birthday treats)
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -217,7 +234,7 @@ export default function CustomerQrClient({
                       aria-label="Birth Day"
                       value={dobDay}
                       onChange={(e) => setDobDay(e.target.value)}
-                      className="rounded-xl border border-stone-300 bg-stone-50/60 px-2.5 py-2.5 text-sm text-stone-900 outline-none focus:border-stone-500 focus:bg-white"
+                      className="rounded-2xl border border-stone-300/90 bg-white px-3 py-3 text-sm font-medium text-stone-950 shadow-sm outline-none focus:border-stone-700 focus:ring-2 focus:ring-stone-900/10"
                     >
                       {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                         <option key={d} value={d}>
@@ -230,7 +247,7 @@ export default function CustomerQrClient({
                       aria-label="Birth Month"
                       value={dobMonth}
                       onChange={(e) => setDobMonth(e.target.value)}
-                      className="rounded-xl border border-stone-300 bg-stone-50/60 px-2.5 py-2.5 text-sm text-stone-900 outline-none focus:border-stone-500 focus:bg-white"
+                      className="rounded-2xl border border-stone-300/90 bg-white px-3 py-3 text-sm font-medium text-stone-950 shadow-sm outline-none focus:border-stone-700 focus:ring-2 focus:ring-stone-900/10"
                     >
                       {MONTHS_SHORT.map((m, idx) => (
                         <option key={m} value={idx + 1}>
@@ -247,12 +264,12 @@ export default function CustomerQrClient({
                       value={dobYear}
                       onChange={(e) => setDobYear(e.target.value.slice(0, 4))}
                       placeholder="Year (opt)"
-                      className="rounded-xl border border-stone-300 bg-stone-50/60 px-2.5 py-2.5 text-sm text-stone-900 outline-none focus:border-stone-500 focus:bg-white"
+                      className="rounded-2xl border border-stone-300/90 bg-white px-3 py-3 text-sm font-medium text-stone-950 shadow-sm outline-none placeholder:text-stone-400 focus:border-stone-700 focus:ring-2 focus:ring-stone-900/10"
                     />
                   </div>
                 </div>
 
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-stone-50 p-3 text-xs leading-relaxed text-stone-600">
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-stone-200/90 bg-white/95 p-3.5 text-xs leading-relaxed text-stone-700 shadow-sm">
                   <input
                     type="checkbox"
                     checked={whatsappOptIn}
@@ -261,13 +278,13 @@ export default function CustomerQrClient({
                   />
                   <span>
                     Send me exclusive birthday &amp; festive treats from{' '}
-                    <strong className="text-stone-800">{cafe.name}</strong> on
+                    <strong className="text-stone-950">{cafe.name}</strong> on
                     WhatsApp. No spam, opt out anytime.
                   </span>
                 </label>
 
                 {error && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
                     {error}
                   </div>
                 )}
@@ -276,7 +293,7 @@ export default function CustomerQrClient({
                   type="submit"
                   disabled={submitting}
                   style={{ backgroundColor: cafe.accentColor }}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-stone-900/15 transition duration-200 hover:brightness-105 active:scale-[0.985] disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
@@ -294,69 +311,79 @@ export default function CustomerQrClient({
             )}
           </div>
         ) : (
-          <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-xl shadow-stone-900/10">
+          <div className="liquid-glass pass-reveal overflow-hidden rounded-[32px]">
             <div
-              className="relative px-6 pb-7 pt-6 text-white"
+              className="relative overflow-hidden px-6 pb-8 pt-6 text-white"
               style={{
-                backgroundColor:
-                  pass.status === 'REDEEMED' ? '#15803d' : pass.accentColor,
+                background:
+                  pass.status === 'REDEEMED'
+                    ? 'linear-gradient(145deg, #15803d 0%, #166534 100%)'
+                    : `linear-gradient(145deg, ${pass.accentColor}f2 0%, ${pass.accentColor}cc 100%)`,
               }}
             >
-              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-white/90">
-                <span>{pass.cafeName}</span>
-                <span className="rounded-full bg-white/20 px-2.5 py-0.5">
+              <div className="pass-shimmer-overlay" aria-hidden="true" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/60"
+              />
+
+              <div className="relative z-10 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-white/95">
+                <span className="drop-shadow-sm">{pass.cafeName}</span>
+                <span className="rounded-full border border-white/35 bg-white/20 px-3 py-0.5 backdrop-blur-md">
                   Visit #{pass.visitCount}
                 </span>
               </div>
 
-              <div className="mt-5 text-center">
-                <div className="inline-flex items-baseline gap-1">
-                  <span className="text-6xl font-black tracking-tight">
+              <div className="relative z-10 mt-6 text-center">
+                <div className="inline-flex items-baseline gap-1.5 drop-shadow-sm">
+                  <span className="text-6xl font-black tracking-tight tabular-nums">
                     {pass.discountPercent}%
                   </span>
                   <span className="text-2xl font-extrabold uppercase">OFF</span>
                 </div>
-                <p className="mt-1 text-sm font-medium text-white/95">
+                <p className="mt-1.5 text-sm font-semibold text-white/95">
                   {pass.offerTitle}
                 </p>
               </div>
             </div>
 
             {/* Ticket perforated divider */}
-            <div className="relative flex items-center justify-between bg-white px-4">
-              <div className="-ml-7 h-6 w-6 rounded-full bg-[#F7F2EA]" />
-              <div className="w-full border-t-2 border-dashed border-stone-200" />
-              <div className="-mr-7 h-6 w-6 rounded-full bg-[#F7F2EA]" />
+            <div className="relative flex items-center justify-between px-4">
+              <div className="-ml-7 h-6 w-6 rounded-full bg-stone-900/10 shadow-inner" />
+              <div className="w-full border-t-2 border-dashed border-stone-400/40" />
+              <div className="-mr-7 h-6 w-6 rounded-full bg-stone-900/10 shadow-inner" />
             </div>
 
-            <div className="space-y-5 p-6">
-              <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-center">
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">
+            <div className="space-y-4 p-6">
+              {/* Crisp solid white pass code card (no glass-on-glass) */}
+              <div className="rounded-2xl border border-stone-200/90 bg-white p-4 text-center shadow-sm">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-stone-500">
                   Instant Pass Code
                 </p>
-                <p className="mt-1 font-mono text-2xl font-extrabold tracking-widest text-stone-900">
+                <p className="mt-1 font-mono text-2xl font-extrabold tracking-widest text-stone-950">
                   {pass.code}
                 </p>
-                <p className="mt-1 text-xs text-stone-500">
-                  Guest: <strong className="text-stone-800">{pass.customerName}</strong>
+                <p className="mt-1 text-xs text-stone-600">
+                  Guest:{' '}
+                  <strong className="text-stone-950">{pass.customerName}</strong>
                   {pass.tableNumber ? ` • Table ${pass.tableNumber}` : ''}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Calendar className="h-3.5 w-3.5 text-stone-400" />
+              <div className="flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 text-xs text-stone-700 shadow-sm">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <Calendar className="h-3.5 w-3.5 text-stone-500" />
                   Valid Today
                 </span>
-                <span className="font-semibold text-stone-900">
+                <span className="font-bold text-stone-950">
                   {pass.validDate}
                 </span>
               </div>
 
               {pass.status === 'REDEEMED' ? (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800">
-                    <CheckCircle2 className="h-5 w-5" />
+                  <div className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-900 shadow-sm">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                     Pass Redeemed — Enjoy your meal!
                   </div>
 
@@ -365,7 +392,7 @@ export default function CustomerQrClient({
                       href={pass.googleReviewUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-xs font-bold text-stone-800 shadow-sm transition hover:bg-stone-50 active:scale-[0.99]"
                     >
                       Loved the vibe? Leave a quick Google Review
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -373,14 +400,14 @@ export default function CustomerQrClient({
                   )}
                 </div>
               ) : !showPinPad ? (
-                <div className="space-y-2">
-                  <p className="text-center text-xs text-stone-500">
+                <div className="space-y-2.5">
+                  <p className="text-center text-xs font-medium text-stone-700">
                     Show this screen to your server while billing.
                   </p>
                   <button
                     type="button"
                     onClick={() => setShowPinPad(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-stone-800"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-950 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-stone-800 active:scale-[0.985]"
                   >
                     <KeyRound className="h-4 w-4" />
                     Staff: Tap to Redeem
@@ -389,10 +416,10 @@ export default function CustomerQrClient({
               ) : (
                 <form
                   onSubmit={handleStaffRedeem}
-                  className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50 p-4"
+                  className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wide text-stone-700">
+                    <span className="text-xs font-bold uppercase tracking-wide text-stone-800">
                       Enter 4-Digit Staff PIN
                     </span>
                     <button
@@ -401,7 +428,7 @@ export default function CustomerQrClient({
                         setShowPinPad(false);
                         setRedeemError('');
                       }}
-                      className="text-xs font-medium text-stone-500 hover:text-stone-800"
+                      className="text-xs font-semibold text-stone-500 hover:text-stone-900"
                     >
                       Cancel
                     </button>
@@ -417,11 +444,11 @@ export default function CustomerQrClient({
                       setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))
                     }
                     placeholder="••••"
-                    className="w-full rounded-xl border border-stone-300 bg-white py-2.5 text-center font-mono text-2xl tracking-[0.5em] text-stone-900 outline-none focus:border-stone-900"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50 py-2.5 text-center font-mono text-2xl tracking-[0.5em] text-stone-950 outline-none focus:border-stone-900 focus:bg-white"
                   />
 
                   {redeemError && (
-                    <p className="text-center text-xs font-medium text-rose-600">
+                    <p className="text-center text-xs font-semibold text-rose-600">
                       {redeemError}
                     </p>
                   )}
@@ -429,7 +456,7 @@ export default function CustomerQrClient({
                   <button
                     type="submit"
                     disabled={redeeming || pin.length < 4}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.985] disabled:opacity-50"
                   >
                     {redeeming ? (
                       <>
@@ -446,7 +473,7 @@ export default function CustomerQrClient({
           </div>
         )}
 
-        <p className="mt-4 text-center text-[11px] text-stone-400">
+        <p className="mt-4 text-center text-[11px] font-medium text-stone-500">
           Powered by TableBrew
         </p>
       </div>

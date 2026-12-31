@@ -317,9 +317,9 @@ export default function OwnerDashboardClient({
 
   if (loading || !overview) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F6F2]">
-        <div className="flex items-center gap-2 text-sm font-medium text-stone-600">
-          <Loader2 className="h-4 w-4 animate-spin" />
+      <div className="cafe-ambient-mesh flex min-h-screen items-center justify-center">
+        <div className="liquid-glass-pill flex items-center gap-2.5 rounded-full px-5 py-2.5 text-sm font-semibold text-stone-700">
+          <Loader2 className="h-4 w-4 animate-spin text-amber-800" />
           Loading cafe command center...
         </div>
       </div>
@@ -334,72 +334,103 @@ export default function OwnerDashboardClient({
   const sampleFirstName =
     targets.find((t) => selectedIds.includes(t.id))?.name.split(' ')[0] || 'Aarav';
 
+  const navItems: { key: TabKey; label: string; icon: typeof Home }[] = [
+    { key: 'home', label: 'Home', icon: Home },
+    { key: 'campaigns', label: 'Campaigns', icon: Megaphone },
+    { key: 'qr', label: 'QR & Offers', icon: QrCode },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#F8F6F2] text-stone-900">
-      {/* Top Navbar */}
-      <header className="no-print sticky top-0 z-20 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm"
-              style={{ backgroundColor: cafe.accent_color }}
-            >
-              <Coffee className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold leading-none text-stone-900">
-                  {cafe.name}
-                </h1>
-                <span
-                  className={
-                    cafe.status === 'active'
-                      ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800'
-                      : cafe.status === 'trial'
-                      ? 'rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800'
-                      : 'rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-800'
-                  }
-                >
-                  {cafe.status}
-                </span>
+    <div className="cafe-ambient-mesh min-h-screen text-stone-900">
+      {/* Floating Frosted Pill Header & Navigation */}
+      <header className="no-print sticky top-0 z-30 px-4 pt-3.5 sm:px-6">
+        <div className="mx-auto max-w-6xl space-y-2.5">
+          <div className="liquid-glass-pill flex items-center justify-between gap-3 rounded-full px-3.5 py-2 sm:px-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm"
+                style={{ backgroundColor: cafe.accent_color }}
+              >
+                <Coffee className="h-4.5 w-4.5" />
               </div>
-              <p className="mt-0.5 text-xs text-stone-500">
-                {userEmail} • Staff PIN:{' '}
-                <span className="font-mono font-semibold text-stone-700">
-                  {cafe.staff_pin}
-                </span>
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="truncate text-sm font-bold leading-none text-stone-950 sm:text-base">
+                    {cafe.name}
+                  </h1>
+                  <span
+                    className={
+                      cafe.status === 'active'
+                        ? 'rounded-full bg-emerald-100/90 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-900'
+                        : cafe.status === 'trial'
+                        ? 'rounded-full bg-amber-100/90 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-900'
+                        : 'rounded-full bg-rose-100/90 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-900'
+                    }
+                  >
+                    {cafe.status}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-stone-600">
+                  {userEmail} • PIN:{' '}
+                  <span className="font-mono font-bold text-stone-800">
+                    {cafe.staff_pin}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {/* Desktop inline pill tabs */}
+            <nav
+              aria-label="Dashboard sections"
+              className="hidden items-center gap-1 rounded-full bg-stone-900/5 p-1 md:flex"
+            >
+              {navItems.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveTab(tab.key)}
+                    className={
+                      isActive
+                        ? 'inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-[0.97]'
+                        : 'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-white/70 hover:text-stone-950 active:scale-[0.97]'
+                    }
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Link
+                href={`/c/${cafe.slug}?table=1`}
+                target="_blank"
+                className="hidden items-center gap-1 rounded-full border border-stone-300/70 bg-white/80 px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-white active:scale-[0.97] sm:inline-flex"
+              >
+                Preview QR
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1 rounded-full border border-stone-300/70 bg-white/80 px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-white active:scale-[0.97]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/c/${cafe.slug}?table=1`}
-              target="_blank"
-              className="hidden items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 sm:inline-flex"
-            >
-              Preview QR
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
-            </button>
-          </div>
-        </div>
-
-        {/* 3 Clear Navigation Tabs */}
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <nav className="flex gap-1 border-t border-stone-100 py-2">
-            {[
-              { key: 'home' as TabKey, label: 'Home', icon: Home },
-              { key: 'campaigns' as TabKey, label: 'Campaigns', icon: Megaphone },
-              { key: 'qr' as TabKey, label: 'QR & Offers', icon: QrCode },
-            ].map((tab) => {
+          {/* Mobile floating pill tab switcher */}
+          <nav
+            aria-label="Mobile dashboard sections"
+            className="liquid-glass-pill flex items-center gap-1 rounded-full p-1 md:hidden"
+          >
+            {navItems.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               return (
@@ -409,11 +440,11 @@ export default function OwnerDashboardClient({
                   onClick={() => setActiveTab(tab.key)}
                   className={
                     isActive
-                      ? 'flex flex-1 items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-sm sm:flex-none sm:text-sm'
-                      : 'flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-stone-600 transition hover:bg-stone-100 sm:flex-none sm:text-sm'
+                      ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-stone-950 px-3 py-2 text-xs font-semibold text-white shadow-sm transition active:scale-[0.97]'
+                      : 'flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-white/60 active:scale-[0.97]'
                   }
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5" />
                   {tab.label}
                 </button>
               );
@@ -426,51 +457,58 @@ export default function OwnerDashboardClient({
         {/* TAB 1: HOME */}
         {activeTab === 'home' && (
           <div className="no-print space-y-6">
+            {/* 4 Liquid Glass KPI Summary Cards */}
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="text-xs font-semibold uppercase tracking-wide">
+              <div className="liquid-glass liquid-glass-interactive rounded-[24px] p-5">
+                <div className="flex items-center justify-between text-stone-600">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">
                     Total Customers
                   </span>
-                  <Users className="h-4 w-4" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-stone-700 shadow-sm">
+                    <Users className="h-3.5 w-3.5" />
+                  </div>
                 </div>
-                <p className="mt-3 text-3xl font-extrabold tracking-tight text-stone-900">
+                <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-stone-950">
                   {kpis.totalCustomers}
                 </p>
-                <p className="mt-1 text-xs text-stone-500">
+                <p className="mt-1 text-xs font-medium text-stone-600">
                   Captured via table QR
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="text-xs font-semibold uppercase tracking-wide">
+              <div className="liquid-glass liquid-glass-interactive rounded-[24px] p-5">
+                <div className="flex items-center justify-between text-stone-600">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">
                     Offers Redeemed
                   </span>
-                  <Ticket className="h-4 w-4" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-stone-700 shadow-sm">
+                    <Ticket className="h-3.5 w-3.5" />
+                  </div>
                 </div>
-                <p className="mt-3 text-3xl font-extrabold tracking-tight text-stone-900">
+                <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-stone-950">
                   {kpis.offersRedeemed}
                 </p>
-                <p className="mt-1 text-xs text-stone-500">
+                <p className="mt-1 text-xs font-medium text-stone-600">
                   Verified with staff PIN
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="text-xs font-semibold uppercase tracking-wide">
-                    AI Messages (Month)
+              <div className="liquid-glass liquid-glass-interactive rounded-[24px] p-5">
+                <div className="flex items-center justify-between text-stone-600">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">
+                    AI Messages (Mo)
                   </span>
-                  <Sparkles className="h-4 w-4" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-amber-800 shadow-sm">
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </div>
                 </div>
-                <p className="mt-3 text-3xl font-extrabold tracking-tight text-stone-900">
+                <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-stone-950">
                   {kpis.messagesSentThisMonth}
-                  <span className="text-base font-semibold text-stone-400">
+                  <span className="text-base font-semibold text-stone-500">
                     /{kpis.monthlyMsgLimit}
                   </span>
                 </p>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-900/10">
                   <div
                     className="h-full rounded-full bg-emerald-600 transition-all"
                     style={{ width: `${quotaPct}%` }}
@@ -478,27 +516,29 @@ export default function OwnerDashboardClient({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="text-xs font-semibold uppercase tracking-wide">
+              <div className="liquid-glass liquid-glass-interactive rounded-[24px] p-5">
+                <div className="flex items-center justify-between text-stone-600">
+                  <span className="text-[11px] font-bold uppercase tracking-wider">
                     Repeat Visitors
                   </span>
-                  <Gift className="h-4 w-4" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-stone-700 shadow-sm">
+                    <Gift className="h-3.5 w-3.5" />
+                  </div>
                 </div>
-                <p className="mt-3 text-3xl font-extrabold tracking-tight text-stone-900">
+                <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-stone-950">
                   {kpis.repeatVisitors}
                 </p>
-                <p className="mt-1 text-xs text-stone-500">
+                <p className="mt-1 text-xs font-medium text-stone-600">
                   Guests with 2+ visits
                 </p>
               </div>
             </div>
 
-            {/* Searchable Customer Table */}
-            <div className="rounded-2xl border border-stone-200/90 bg-white shadow-sm">
+            {/* Razor-Sharp Solid White Customer Table (No Glass-on-Glass) */}
+            <div className="overflow-hidden rounded-[24px] border border-stone-200/90 bg-white shadow-sm">
               <div className="flex flex-col justify-between gap-3 border-b border-stone-100 p-5 sm:flex-row sm:items-center">
                 <div>
-                  <h2 className="text-base font-bold text-stone-900">
+                  <h2 className="text-base font-bold text-stone-950">
                     Walk-In Customer Directory
                   </h2>
                   <p className="text-xs text-stone-500">
@@ -512,7 +552,7 @@ export default function OwnerDashboardClient({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search name or phone..."
-                    className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-stone-400 focus:bg-white"
+                    className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm text-stone-950 outline-none transition focus:border-stone-500 focus:bg-white"
                   />
                 </div>
               </div>
@@ -520,7 +560,7 @@ export default function OwnerDashboardClient({
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-stone-100 bg-stone-50/70 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                    <tr className="border-b border-stone-100 bg-stone-50 text-[11px] font-bold uppercase tracking-wider text-stone-500">
                       <th className="px-5 py-3">Guest</th>
                       <th className="px-5 py-3">Phone</th>
                       <th className="px-5 py-3">Birthday</th>
@@ -529,7 +569,7 @@ export default function OwnerDashboardClient({
                       <th className="px-5 py-3">WhatsApp</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100">
+                  <tbody className="divide-y divide-stone-100 bg-white">
                     {filteredCustomers.length === 0 ? (
                       <tr>
                         <td
@@ -549,18 +589,18 @@ export default function OwnerDashboardClient({
                             ? 'bg-amber-50 text-amber-800 border-amber-200'
                             : 'bg-emerald-50 text-emerald-800 border-emerald-200';
                         return (
-                          <tr key={c.id} className="hover:bg-stone-50/60">
-                            <td className="px-5 py-3.5 font-semibold text-stone-900">
+                          <tr key={c.id} className="transition hover:bg-stone-50/80">
+                            <td className="px-5 py-3.5 font-semibold text-stone-950">
                               {c.name}
                             </td>
-                            <td className="px-5 py-3.5 font-mono text-xs text-stone-600">
+                            <td className="px-5 py-3.5 font-mono text-xs text-stone-700">
                               +91 {c.phone}
                             </td>
                             <td className="px-5 py-3.5 text-xs text-stone-600">
                               {c.dob_day} {MONTHS_SHORT[c.dob_month - 1]}
                             </td>
                             <td className="px-5 py-3.5">
-                              <span className="inline-flex rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-800">
+                              <span className="inline-flex rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold tabular-nums text-stone-800">
                                 {c.visit_count}x
                               </span>
                             </td>
@@ -598,7 +638,8 @@ export default function OwnerDashboardClient({
         {/* TAB 2: CAMPAIGNS */}
         {activeTab === 'campaigns' && (
           <div className="no-print space-y-6">
-            <div className="flex flex-wrap gap-2">
+            {/* Floating Frosted Sub-Trigger Pill Switcher */}
+            <div className="liquid-glass-pill inline-flex flex-wrap gap-1 rounded-full p-1.5">
               {[
                 {
                   key: 'BIRTHDAY' as CampaignTriggerType,
@@ -619,8 +660,8 @@ export default function OwnerDashboardClient({
                   onClick={() => setTriggerType(sub.key)}
                   className={
                     triggerType === sub.key
-                      ? 'rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white shadow-sm sm:text-sm'
-                      : 'rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 sm:text-sm'
+                      ? 'rounded-full bg-amber-800 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition active:scale-[0.97] sm:text-sm'
+                      : 'rounded-full px-4 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-white/70 hover:text-stone-950 active:scale-[0.97] sm:text-sm'
                   }
                 >
                   {sub.label}
@@ -629,11 +670,11 @@ export default function OwnerDashboardClient({
             </div>
 
             <div className="grid gap-6 lg:grid-cols-5">
-              {/* Left: Eligible Audience */}
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-2">
+              {/* Left: Crisp Solid White Eligible Audience */}
+              <div className="rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-sm font-bold text-stone-900">
+                    <h2 className="text-sm font-bold text-stone-950">
                       Eligible Guests ({targets.length})
                     </h2>
                     <p className="text-xs text-stone-500">
@@ -677,8 +718,8 @@ export default function OwnerDashboardClient({
                           key={t.id}
                           className={
                             checked
-                              ? 'flex cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-amber-50/50 p-3'
-                              : 'flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-white p-3 hover:bg-stone-50'
+                              ? 'flex cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-amber-50/60 p-3 transition'
+                              : 'flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-white p-3 transition hover:bg-stone-50'
                           }
                         >
                           <div className="flex items-center gap-3">
@@ -689,7 +730,7 @@ export default function OwnerDashboardClient({
                               className="h-4 w-4 rounded accent-amber-700"
                             />
                             <div>
-                              <div className="text-sm font-semibold text-stone-900">
+                              <div className="text-sm font-semibold text-stone-950">
                                 {t.name}
                               </div>
                               <div className="font-mono text-[11px] text-stone-500">
@@ -718,11 +759,11 @@ export default function OwnerDashboardClient({
                 )}
               </div>
 
-              {/* Right: AI Composer & Send */}
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-3">
+              {/* Right: Crisp Solid White AI Composer & Send */}
+              <div className="rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-bold text-stone-900">
+                    <h2 className="text-sm font-bold text-stone-950">
                       AI Offer Message Composer
                     </h2>
                     <p className="text-xs text-stone-500">
@@ -734,7 +775,7 @@ export default function OwnerDashboardClient({
                     type="button"
                     onClick={handleGeneratePreview}
                     disabled={generatingPreview}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-stone-800 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.97] disabled:opacity-60"
                   >
                     {generatingPreview ? (
                       <>
@@ -760,7 +801,7 @@ export default function OwnerDashboardClient({
                       value={festivalName}
                       onChange={(e) => setFestivalName(e.target.value)}
                       placeholder="e.g. Diwali, Holi, Monsoon Chai Fest"
-                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm outline-none focus:border-amber-600 focus:bg-white"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
                     />
                   </div>
                 )}
@@ -771,7 +812,7 @@ export default function OwnerDashboardClient({
                       Editable WhatsApp Message ({'{name}'} auto-personalizes)
                     </label>
                     {previewMeta && (
-                      <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-stone-600">
+                      <span className="rounded-full bg-stone-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-stone-600">
                         {previewMeta.source === 'gemini'
                           ? `AI: ${previewMeta.model}`
                           : 'Fallback Template'}
@@ -783,16 +824,16 @@ export default function OwnerDashboardClient({
                     value={messageDraft}
                     onChange={(e) => setMessageDraft(e.target.value)}
                     placeholder='Click "Generate AI Preview" or type your custom offer message using {name}...'
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50/70 p-3.5 text-sm leading-relaxed text-stone-900 outline-none focus:border-amber-600 focus:bg-white"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50/70 p-3.5 text-sm leading-relaxed text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
                   />
                 </div>
 
                 {messageDraft.trim() && (
-                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                       Live Guest Preview ({sampleFirstName})
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-stone-800">
+                    <p className="mt-1 text-xs leading-relaxed text-stone-900">
                       {messageDraft.replace(/\{name\}/gi, sampleFirstName)}
                     </p>
                   </div>
@@ -825,7 +866,7 @@ export default function OwnerDashboardClient({
                       selectedIds.length === 0 ||
                       messageDraft.trim().length < 10
                     }
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50 sm:text-sm"
+                    className="inline-flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.97] disabled:opacity-50 sm:text-sm"
                   >
                     {sendingCampaign ? (
                       <>
@@ -843,9 +884,9 @@ export default function OwnerDashboardClient({
               </div>
             </div>
 
-            {/* Recent Sent Messages Log */}
-            <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
-              <h3 className="text-sm font-bold text-stone-900">
+            {/* Recent Sent Messages Log (Solid White) */}
+            <div className="rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm">
+              <h3 className="text-sm font-bold text-stone-950">
                 Recent Campaign History
               </h3>
               <div className="mt-3 divide-y divide-stone-100">
@@ -861,7 +902,7 @@ export default function OwnerDashboardClient({
                     >
                       <div className="max-w-2xl">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-stone-900">
+                          <span className="text-xs font-bold text-stone-950">
                             {m.customer_name}
                           </span>
                           <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-stone-600">
@@ -889,13 +930,13 @@ export default function OwnerDashboardClient({
         {/* TAB 3: QR & OFFERS */}
         {activeTab === 'qr' && (
           <div className="space-y-6">
-            {/* Offers Section (hidden when printing) */}
+            {/* Offers Section (hidden when printing, solid crisp white surfaces) */}
             <div className="no-print grid gap-6 lg:grid-cols-5">
               <form
                 onSubmit={handleCreateOffer}
-                className="space-y-3 rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-2"
+                className="space-y-3 rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-2"
               >
-                <h2 className="text-sm font-bold text-stone-900">
+                <h2 className="text-sm font-bold text-stone-950">
                   Create New Offer
                 </h2>
                 <div>
@@ -908,7 +949,7 @@ export default function OwnerDashboardClient({
                     value={offerTitle}
                     onChange={(e) => setOfferTitle(e.target.value)}
                     placeholder="e.g. Diwali 20% Festive Treat"
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-amber-600 focus:bg-white"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -923,7 +964,7 @@ export default function OwnerDashboardClient({
                       required
                       value={offerDiscount}
                       onChange={(e) => setOfferDiscount(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-amber-600 focus:bg-white"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
                     />
                   </div>
                   <div>
@@ -933,7 +974,7 @@ export default function OwnerDashboardClient({
                     <select
                       value={offerType}
                       onChange={(e) => setOfferType(e.target.value as OfferType)}
-                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-amber-600 focus:bg-white"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
                     >
                       <option value="WELCOME">WELCOME</option>
                       <option value="BIRTHDAY">BIRTHDAY</option>
@@ -951,7 +992,7 @@ export default function OwnerDashboardClient({
                     value={offerTone}
                     onChange={(e) => setOfferTone(e.target.value)}
                     placeholder="e.g. Mention ginger chai and bun maska"
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-amber-600 focus:bg-white"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
                   />
                 </div>
                 {offerError && (
@@ -960,22 +1001,22 @@ export default function OwnerDashboardClient({
                 <button
                   type="submit"
                   disabled={creatingOffer}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-full bg-stone-950 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-stone-800 active:scale-[0.98] disabled:opacity-60"
                 >
                   <Plus className="h-4 w-4" />
                   {creatingOffer ? 'Saving...' : 'Add Offer'}
                 </button>
               </form>
 
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-3">
-                <h2 className="text-sm font-bold text-stone-900">
+              <div className="rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-3">
+                <h2 className="text-sm font-bold text-stone-950">
                   Configured Cafe Offers ({overview.offers.length})
                 </h2>
                 <div className="mt-3 space-y-2.5">
                   {overview.offers.map((offer) => (
                     <div
                       key={offer.id}
-                      className="flex items-center justify-between rounded-xl border border-stone-200 p-3.5"
+                      className="flex items-center justify-between rounded-2xl border border-stone-200 p-3.5 transition hover:border-stone-300"
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -986,7 +1027,7 @@ export default function OwnerDashboardClient({
                             {offer.type}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm font-bold text-stone-900">
+                        <p className="mt-1 text-sm font-bold text-stone-950">
                           {offer.title}
                         </p>
                         {offer.tone_notes && (
@@ -1000,8 +1041,8 @@ export default function OwnerDashboardClient({
                         onClick={() => handleToggleOffer(offer)}
                         className={
                           offer.is_active
-                            ? 'rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 transition hover:bg-emerald-200'
-                            : 'rounded-full bg-stone-100 px-3 py-1 text-xs font-bold text-stone-500 transition hover:bg-stone-200'
+                            ? 'rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 transition hover:bg-emerald-200 active:scale-[0.97]'
+                            : 'rounded-full bg-stone-100 px-3 py-1 text-xs font-bold text-stone-500 transition hover:bg-stone-200 active:scale-[0.97]'
                         }
                       >
                         {offer.is_active ? 'Active' : 'Paused'}
@@ -1012,11 +1053,11 @@ export default function OwnerDashboardClient({
               </div>
             </div>
 
-            {/* Printable Table QR Sticker Generator */}
-            <div className="print-only-container rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
+            {/* Printable Table QR Sticker Generator (Solid White for Crisp Print) */}
+            <div className="print-only-container rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm">
               <div className="no-print flex flex-col justify-between gap-4 border-b border-stone-100 pb-5 sm:flex-row sm:items-end">
                 <div>
-                  <h2 className="text-base font-bold text-stone-900">
+                  <h2 className="text-base font-bold text-stone-950">
                     Printable Table QR Sticker Generator
                   </h2>
                   <p className="text-xs text-stone-500">
@@ -1038,7 +1079,7 @@ export default function OwnerDashboardClient({
                       max={99}
                       value={startTable}
                       onChange={(e) => setStartTable(e.target.value)}
-                      className="w-20 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-semibold"
+                      className="w-20 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-semibold text-stone-950"
                     />
                   </div>
                   <div>
@@ -1051,13 +1092,13 @@ export default function OwnerDashboardClient({
                       max={99}
                       value={endTable}
                       onChange={(e) => setEndTable(e.target.value)}
-                      className="w-20 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-semibold"
+                      className="w-20 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-semibold text-stone-950"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={generatingQr}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-2 text-xs font-bold text-white transition hover:bg-stone-800 active:scale-[0.97] disabled:opacity-60"
                   >
                     {generatingQr ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1070,7 +1111,7 @@ export default function OwnerDashboardClient({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white hover:bg-amber-800"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-amber-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-amber-800 active:scale-[0.97]"
                     >
                       <Printer className="h-4 w-4" />
                       Print A4

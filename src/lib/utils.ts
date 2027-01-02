@@ -14,6 +14,34 @@ export function normalizeIndianPhone(raw: string): string | null {
   return digits;
 }
 
+export function buildWhatsAppUrl(phone: string, message: string): string {
+  const cleaned = phone.replace(/\D/g, '');
+  const digits = cleaned.length === 10 ? `91${cleaned}` : cleaned;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function personalizeGuestMessage(
+  template: string,
+  guestName: string,
+  sampleName?: string
+): string {
+  const firstName = guestName.trim().split(/\s+/)[0] || 'friend';
+  if (/\{name\}/i.test(template)) {
+    return template.replace(/\{name\}/gi, firstName);
+  }
+  if (sampleName) {
+    const sampleFirst = sampleName.trim().split(/\s+/)[0];
+    if (sampleFirst && sampleFirst.toLowerCase() !== firstName.toLowerCase()) {
+      const escaped = sampleFirst.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`\\b${escaped}\\b`, 'gi');
+      if (regex.test(template)) {
+        return template.replace(regex, firstName);
+      }
+    }
+  }
+  return template;
+}
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()

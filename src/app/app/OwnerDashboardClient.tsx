@@ -1,10 +1,12 @@
 'use client';
 
+import type { CSSProperties, FormEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Coffee,
   ExternalLink,
@@ -13,6 +15,7 @@ import {
   Loader2,
   LogOut,
   Megaphone,
+  MessageCircle,
   Phone,
   Plus,
   Printer,
@@ -33,7 +36,11 @@ import type {
   OfferType,
   ReviewRoute,
 } from '@/lib/types';
-import { MONTHS_SHORT } from '@/lib/utils';
+import {
+  MONTHS_SHORT,
+  buildWhatsAppUrl,
+  personalizeGuestMessage,
+} from '@/lib/utils';
 
 type TabKey = 'home' | 'campaigns' | 'qr';
 
@@ -106,8 +113,10 @@ interface QrSticker {
 
 export default function OwnerDashboardClient({
   userEmail,
+  initialAccentColor = '#b45309',
 }: {
   userEmail: string;
+  initialAccentColor?: string;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>('home');
@@ -136,6 +145,10 @@ export default function OwnerDashboardClient({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [openedWhatsAppKeys, setOpenedWhatsAppKeys] = useState<
+    Record<string, boolean>
+  >({});
+  const [testPhone, setTestPhone] = useState('');
 
   // Offers state
   const [offerTitle, setOfferTitle] = useState('');
@@ -307,7 +320,7 @@ export default function OwnerDashboardClient({
     }
   }
 
-  async function handleCreateOffer(e: React.FormEvent) {
+  async function handleCreateOffer(e: FormEvent) {
     e.preventDefault();
     setOfferError('');
     setCreatingOffer(true);
@@ -344,7 +357,7 @@ export default function OwnerDashboardClient({
     await loadOverview();
   }
 
-  async function handleSaveReviewSettings(e: React.FormEvent) {
+  async function handleSaveReviewSettings(e: FormEvent) {
     e.preventDefault();
     setSettingsBanner(null);
     setSavingSettings(true);
@@ -380,7 +393,7 @@ export default function OwnerDashboardClient({
     }
   }
 
-  async function handleGenerateQr(e?: React.FormEvent) {
+  async function handleGenerateQr(e?: FormEvent) {
     if (e) e.preventDefault();
     setQrError('');
     setGeneratingQr(true);
@@ -411,11 +424,20 @@ export default function OwnerDashboardClient({
     );
   }
 
+  const accent =
+    overview?.cafe?.accent_color?.trim() || initialAccentColor || '#b45309';
+
   if (loading || !overview) {
     return (
-      <div className="cafe-ambient-mesh flex min-h-screen items-center justify-center">
+      <div
+        className="cafe-ambient-mesh flex min-h-screen items-center justify-center"
+        style={{ '--cafe-accent': accent } as CSSProperties}
+      >
         <div className="liquid-glass-pill flex items-center gap-2.5 rounded-full px-5 py-2.5 text-sm font-semibold text-stone-700">
-          <Loader2 className="h-4 w-4 animate-spin text-amber-800" />
+          <Loader2
+            className="h-4 w-4 animate-spin"
+            style={{ color: accent }}
+          />
           Loading cafe command center...
         </div>
       </div>
@@ -430,6 +452,26 @@ export default function OwnerDashboardClient({
   const sampleFirstName =
     targets.find((t) => selectedIds.includes(t.id))?.name.split(' ')[0] || 'Aarav';
 
+  function getDefaultCampaignTemplate(): string {
+    if (triggerType === 'BIRTHDAY') {
+      return `Hey {name}! Wishing you a very happy birthday in advance from all of us at ${cafe.name}. Drop by this week with your friends for a special birthday treat — just show this message at the counter!`;
+    }
+    if (triggerType === 'WINBACK') {
+      return `Hey {name}, we've missed seeing you at ${cafe.name}! Swing by this week for a fresh brew and enjoy a special welcome-back offer on your table. Just show this message while billing.`;
+    }
+    const occasion = festivalName.trim() || 'this festive season';
+    return `Hey {name}! Warm wishes for ${occasion} from everyone at ${cafe.name}. Drop in with your favourites for a festive treat on us — just show this message at the counter!`;
+  }
+
+  function getPersonalizedOfferForGuest(guestName: string): string {
+    const baseTemplate = messageDraft.trim() || getDefaultCampaignTemplate();
+    return personalizeGuestMessage(baseTemplate, guestName, sampleFirstName);
+  }
+
+  const cleanedTestDigits = testPhone.replace(/\D/g, '');
+  const canSendTestPhone = cleanedTestDigits.length >= 10;
+  const testPhoneMessage = getPersonalizedOfferForGuest(sampleFirstName);
+
   const navItems: { key: TabKey; label: string; icon: typeof Home }[] = [
     { key: 'home', label: 'Home', icon: Home },
     { key: 'campaigns', label: 'Campaigns', icon: Megaphone },
@@ -437,7 +479,10 @@ export default function OwnerDashboardClient({
   ];
 
   return (
-    <div className="cafe-ambient-mesh min-h-screen text-stone-900">
+    <div
+      className="cafe-ambient-mesh min-h-screen text-stone-900"
+      style={{ '--cafe-accent': accent } as CSSProperties}
+    >
       {/* Floating Frosted Pill Header & Navigation */}
       <header className="no-print sticky top-0 z-30 px-4 pt-3.5 sm:px-6">
         <div className="mx-auto max-w-6xl space-y-2.5">
@@ -445,7 +490,7 @@ export default function OwnerDashboardClient({
             <div className="flex min-w-0 items-center gap-2.5">
               <div
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm"
-                style={{ backgroundColor: cafe.accent_color }}
+                style={{ backgroundColor: accent }}
               >
                 <Coffee className="h-4.5 w-4.5" />
               </div>
@@ -488,9 +533,14 @@ export default function OwnerDashboardClient({
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
+                    style={
+                      isActive
+                        ? { backgroundColor: accent, color: '#ffffff' }
+                        : undefined
+                    }
                     className={
                       isActive
-                        ? 'inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-[0.97]'
+                        ? 'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-[0.97]'
                         : 'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-white/70 hover:text-stone-950 active:scale-[0.97]'
                     }
                   >
@@ -534,9 +584,14 @@ export default function OwnerDashboardClient({
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
+                  style={
+                    isActive
+                      ? { backgroundColor: accent, color: '#ffffff' }
+                      : undefined
+                  }
                   className={
                     isActive
-                      ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-stone-950 px-3 py-2 text-xs font-semibold text-white shadow-sm transition active:scale-[0.97]'
+                      ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-white shadow-sm transition active:scale-[0.97]'
                       : 'flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-white/60 active:scale-[0.97]'
                   }
                 >
@@ -560,7 +615,10 @@ export default function OwnerDashboardClient({
                   <span className="text-[11px] font-bold uppercase tracking-wider">
                     Total Customers
                   </span>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-stone-700 shadow-sm">
+                  <div
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 shadow-sm"
+                    style={{ color: accent }}
+                  >
                     <Users className="h-3.5 w-3.5" />
                   </div>
                 </div>
@@ -577,7 +635,10 @@ export default function OwnerDashboardClient({
                   <span className="text-[11px] font-bold uppercase tracking-wider">
                     Offers Redeemed
                   </span>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-stone-700 shadow-sm">
+                  <div
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 shadow-sm"
+                    style={{ color: accent }}
+                  >
                     <Ticket className="h-3.5 w-3.5" />
                   </div>
                 </div>
@@ -594,7 +655,10 @@ export default function OwnerDashboardClient({
                   <span className="text-[11px] font-bold uppercase tracking-wider">
                     AI Messages (Mo)
                   </span>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-amber-800 shadow-sm">
+                  <div
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 shadow-sm"
+                    style={{ color: accent }}
+                  >
                     <Sparkles className="h-3.5 w-3.5" />
                   </div>
                 </div>
@@ -606,8 +670,8 @@ export default function OwnerDashboardClient({
                 </p>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-900/10">
                   <div
-                    className="h-full rounded-full bg-emerald-600 transition-all"
-                    style={{ width: `${quotaPct}%` }}
+                    className="h-full rounded-full transition-all"
+                    style={{ width: `${quotaPct}%`, backgroundColor: accent }}
                   />
                 </div>
               </div>
@@ -617,7 +681,10 @@ export default function OwnerDashboardClient({
                   <span className="text-[11px] font-bold uppercase tracking-wider">
                     Repeat Visitors
                   </span>
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/75 text-stone-700 shadow-sm">
+                  <div
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 shadow-sm"
+                    style={{ color: accent }}
+                  >
                     <Gift className="h-3.5 w-3.5" />
                   </div>
                 </div>
@@ -634,7 +701,10 @@ export default function OwnerDashboardClient({
             <div className="overflow-hidden rounded-[24px] border border-stone-200/90 bg-white shadow-sm">
               <div className="flex flex-col justify-between gap-4 border-b border-stone-100 p-5 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-stone-200 bg-stone-50"
+                    style={{ color: accent }}
+                  >
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
@@ -709,7 +779,8 @@ export default function OwnerDashboardClient({
                 <button
                   type="button"
                   onClick={() => setActiveTab('qr')}
-                  className="text-xs font-semibold text-amber-800 hover:underline"
+                  style={{ color: accent }}
+                  className="text-xs font-semibold hover:underline"
                 >
                   Configure Google Link →
                 </button>
@@ -725,6 +796,11 @@ export default function OwnerDashboardClient({
                 ) : (
                   displayedReviews.map((rev) => {
                     const isPrivate = rev.routed_to === 'PRIVATE';
+                    const guestFirstName =
+                      (rev.customer_name || 'there').trim().split(/\s+/)[0] ||
+                      'there';
+                    const apologyMessage = `Hi ${guestFirstName}, thank you for letting us know about your visit at ${cafe.name}. We're truly sorry we fell short today and would love to make it right on your next cup — please ask for me when you drop by!`;
+
                     return (
                       <div
                         key={rev.id}
@@ -754,6 +830,21 @@ export default function OwnerDashboardClient({
                               >
                                 <Phone className="h-3 w-3 text-emerald-700" />
                                 +91 {rev.customer_phone}
+                              </a>
+                            )}
+
+                            {isPrivate && rev.customer_phone && (
+                              <a
+                                href={buildWhatsAppUrl(
+                                  rev.customer_phone,
+                                  apologyMessage
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#16a34a] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#15803d] active:scale-[0.97]"
+                              >
+                                <MessageCircle className="h-3 w-3" />
+                                WhatsApp Apology
                               </a>
                             )}
 
@@ -904,24 +995,32 @@ export default function OwnerDashboardClient({
                   key: 'FESTIVAL' as CampaignTriggerType,
                   label: 'Festival Broadcast',
                 },
-              ].map((sub) => (
-                <button
-                  key={sub.key}
-                  type="button"
-                  onClick={() => setTriggerType(sub.key)}
-                  className={
-                    triggerType === sub.key
-                      ? 'rounded-full bg-amber-800 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition active:scale-[0.97] sm:text-sm'
-                      : 'rounded-full px-4 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-white/70 hover:text-stone-950 active:scale-[0.97] sm:text-sm'
-                  }
-                >
-                  {sub.label}
-                </button>
-              ))}
+              ].map((sub) => {
+                const isSubActive = triggerType === sub.key;
+                return (
+                  <button
+                    key={sub.key}
+                    type="button"
+                    onClick={() => setTriggerType(sub.key)}
+                    style={
+                      isSubActive
+                        ? { backgroundColor: accent, color: '#ffffff' }
+                        : undefined
+                    }
+                    className={
+                      isSubActive
+                        ? 'rounded-full px-4 py-1.5 text-xs font-bold text-white shadow-sm transition active:scale-[0.97] sm:text-sm'
+                        : 'rounded-full px-4 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-white/70 hover:text-stone-950 active:scale-[0.97] sm:text-sm'
+                    }
+                  >
+                    {sub.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="grid gap-6 lg:grid-cols-5">
-              {/* Left: Crisp Solid White Eligible Audience */}
+              {/* Left: Crisp Solid White Eligible Audience with 1-Tap WhatsApp */}
               <div className="rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-2">
                 <div className="flex items-center justify-between">
                   <div>
@@ -929,7 +1028,7 @@ export default function OwnerDashboardClient({
                       Eligible Guests ({targets.length})
                     </h2>
                     <p className="text-xs text-stone-500">
-                      {selectedIds.length} selected for dispatch
+                      {selectedIds.length} selected • 1-tap WhatsApp ready
                     </p>
                   </div>
                   {targets.length > 0 && (
@@ -942,7 +1041,8 @@ export default function OwnerDashboardClient({
                             : targets.map((t) => t.id)
                         )
                       }
-                      className="text-xs font-semibold text-amber-800 hover:underline"
+                      style={{ color: accent }}
+                      className="text-xs font-semibold hover:underline"
                     >
                       {selectedIds.length === targets.length
                         ? 'Clear all'
@@ -961,56 +1061,96 @@ export default function OwnerDashboardClient({
                     No opted-in guests currently match this trigger.
                   </div>
                 ) : (
-                  <div className="mt-4 max-h-96 space-y-2 overflow-y-auto pr-1">
+                  <div className="mt-4 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1">
                     {targets.map((t) => {
                       const checked = selectedIds.includes(t.id);
+                      const waKey = `${triggerType}:${t.id}`;
+                      const wasOpened = Boolean(openedWhatsAppKeys[waKey]);
+                      const personalizedText = getPersonalizedOfferForGuest(
+                        t.name
+                      );
+
                       return (
-                        <label
+                        <div
                           key={t.id}
                           className={
                             checked
-                              ? 'flex cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-amber-50/60 p-3 transition'
-                              : 'flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-white p-3 transition hover:bg-stone-50'
+                              ? 'rounded-xl border border-stone-300 bg-stone-50/90 p-3 transition'
+                              : 'rounded-xl border border-stone-200 bg-white p-3 transition hover:bg-stone-50/60'
                           }
                         >
-                          <div className="flex items-center gap-3">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleRecipient(t.id)}
-                              className="h-4 w-4 rounded accent-amber-700"
-                            />
-                            <div>
-                              <div className="text-sm font-semibold text-stone-950">
-                                {t.name}
+                          <div className="flex items-start justify-between gap-2">
+                            <label className="flex min-w-0 cursor-pointer items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleRecipient(t.id)}
+                                style={{ accentColor: accent }}
+                                className="h-4 w-4 shrink-0 rounded"
+                              />
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-semibold text-stone-950">
+                                  {t.name}
+                                </div>
+                                <div className="font-mono text-[11px] text-stone-500">
+                                  +91 {t.phone}
+                                </div>
                               </div>
-                              <div className="font-mono text-[11px] text-stone-500">
-                                +91 {t.phone}
-                              </div>
+                            </label>
+
+                            <div className="shrink-0 text-right">
+                              {triggerType === 'BIRTHDAY' ? (
+                                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                                  {t.days_until_birthday === 0
+                                    ? 'Today!'
+                                    : `In ${t.days_until_birthday}d`}
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-700">
+                                  {t.days_since_last_visit}d ago
+                                </span>
+                              )}
                             </div>
                           </div>
 
-                          <div className="text-right">
-                            {triggerType === 'BIRTHDAY' ? (
-                              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                                {t.days_until_birthday === 0
-                                  ? 'Today!'
-                                  : `In ${t.days_until_birthday}d`}
-                              </span>
-                            ) : (
-                              <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-700">
-                                {t.days_since_last_visit}d ago
-                              </span>
-                            )}
+                          <div className="mt-2.5 flex items-center justify-end border-t border-stone-200/70 pt-2">
+                            <a
+                              href={buildWhatsAppUrl(t.phone, personalizedText)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() =>
+                                setOpenedWhatsAppKeys((prev) => ({
+                                  ...prev,
+                                  [waKey]: true,
+                                }))
+                              }
+                              className={
+                                wasOpened
+                                  ? 'inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 active:scale-[0.97]'
+                                  : 'inline-flex items-center gap-1.5 rounded-full bg-[#16a34a] px-3 py-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#15803d] active:scale-[0.97]'
+                              }
+                            >
+                              {wasOpened ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" />
+                                  Opened ✓
+                                </>
+                              ) : (
+                                <>
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                  Send on WhatsApp
+                                </>
+                              )}
+                            </a>
                           </div>
-                        </label>
+                        </div>
                       );
                     })}
                   </div>
                 )}
               </div>
 
-              {/* Right: Crisp Solid White AI Composer & Send */}
+              {/* Right: Crisp Solid White AI Composer, Live Pitch Test & Simulated Log */}
               <div className="rounded-[24px] border border-stone-200/90 bg-white p-5 shadow-sm lg:col-span-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -1026,7 +1166,8 @@ export default function OwnerDashboardClient({
                     type="button"
                     onClick={handleGeneratePreview}
                     disabled={generatingPreview}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.97] disabled:opacity-60"
+                    style={{ backgroundColor: accent, color: '#ffffff' }}
+                    className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-95 active:scale-[0.97] disabled:opacity-60"
                   >
                     {generatingPreview ? (
                       <>
@@ -1035,7 +1176,7 @@ export default function OwnerDashboardClient({
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                        <Sparkles className="h-3.5 w-3.5" />
                         Generate AI Preview
                       </>
                     )}
@@ -1052,7 +1193,7 @@ export default function OwnerDashboardClient({
                       value={festivalName}
                       onChange={(e) => setFestivalName(e.target.value)}
                       placeholder="e.g. Diwali, Holi, Monsoon Chai Fest"
-                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm text-stone-950 outline-none focus:border-stone-600 focus:bg-white"
                     />
                   </div>
                 )}
@@ -1075,7 +1216,7 @@ export default function OwnerDashboardClient({
                     value={messageDraft}
                     onChange={(e) => setMessageDraft(e.target.value)}
                     placeholder='Click "Generate AI Preview" or type your custom offer message using {name}...'
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50/70 p-3.5 text-sm leading-relaxed text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50/70 p-3.5 text-sm leading-relaxed text-stone-950 outline-none focus:border-stone-600 focus:bg-white"
                   />
                 </div>
 
@@ -1085,10 +1226,70 @@ export default function OwnerDashboardClient({
                       Live Guest Preview ({sampleFirstName})
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-stone-900">
-                      {messageDraft.replace(/\{name\}/gi, sampleFirstName)}
+                      {personalizeGuestMessage(
+                        messageDraft,
+                        sampleFirstName,
+                        sampleFirstName
+                      )}
                     </p>
                   </div>
                 )}
+
+                {/* Quick Live Pitch Box: Test on My Phone */}
+                <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50/80 p-3.5">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-stone-900">
+                        Test on My Phone (Live WhatsApp Demo)
+                      </p>
+                      <p className="text-[11px] text-stone-500">
+                        Enter any 10-digit number to fire this exact offer on
+                        WhatsApp in one tap.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="flex flex-1 overflow-hidden rounded-xl border border-stone-300 bg-white focus-within:border-stone-600">
+                      <span className="flex items-center border-r border-stone-200 bg-stone-100 px-3 text-xs font-bold text-stone-600">
+                        +91
+                      </span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={12}
+                        value={testPhone}
+                        onChange={(e) =>
+                          setTestPhone(
+                            e.target.value.replace(/[^0-9]/g, '').slice(0, 12)
+                          )
+                        }
+                        placeholder="9876543210"
+                        className="w-full bg-white px-3 py-2 font-mono text-xs text-stone-950 outline-none placeholder:text-stone-400"
+                      />
+                    </div>
+
+                    {canSendTestPhone ? (
+                      <a
+                        href={buildWhatsAppUrl(testPhone, testPhoneMessage)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#16a34a] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#15803d] active:scale-[0.97]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Test on WhatsApp
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-full bg-[#16a34a]/45 px-4 py-2 text-xs font-bold text-white"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Test on WhatsApp
+                      </button>
+                    )}
+                  </div>
+                </div>
 
                 {campaignBanner && (
                   <div
@@ -1105,9 +1306,9 @@ export default function OwnerDashboardClient({
                   </div>
                 )}
 
-                <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-4">
                   <span className="text-xs text-stone-500">
-                    Channel: <strong>WhatsApp (V1 Simulated Log)</strong>
+                    Audit Log: <strong>WhatsApp (Simulated + 1-Tap wa.me)</strong>
                   </span>
                   <button
                     type="button"
@@ -1117,12 +1318,13 @@ export default function OwnerDashboardClient({
                       selectedIds.length === 0 ||
                       messageDraft.trim().length < 10
                     }
-                    className="inline-flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.97] disabled:opacity-50 sm:text-sm"
+                    style={{ backgroundColor: accent, color: '#ffffff' }}
+                    className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-95 active:scale-[0.97] disabled:opacity-50 sm:text-sm"
                   >
                     {sendingCampaign ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Dispatching...
+                        Logging Campaign...
                       </>
                     ) : (
                       <>
@@ -1188,7 +1390,10 @@ export default function OwnerDashboardClient({
             >
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-stone-200 bg-stone-50"
+                    style={{ color: accent }}
+                  >
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
@@ -1210,12 +1415,13 @@ export default function OwnerDashboardClient({
                   value={googleUrlDraft}
                   onChange={(e) => setGoogleUrlDraft(e.target.value)}
                   placeholder="https://g.page/r/your-cafe-id/review"
-                  className="flex-1 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm text-stone-950 outline-none transition placeholder:text-stone-400 focus:border-amber-600 focus:bg-white"
+                  className="flex-1 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm text-stone-950 outline-none transition placeholder:text-stone-400 focus:border-stone-600 focus:bg-white"
                 />
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-stone-950 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.97] disabled:opacity-60"
+                  style={{ backgroundColor: accent, color: '#ffffff' }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-95 active:scale-[0.97] disabled:opacity-60"
                 >
                   {savingSettings ? (
                     <>
@@ -1266,7 +1472,7 @@ export default function OwnerDashboardClient({
                     value={offerTitle}
                     onChange={(e) => setOfferTitle(e.target.value)}
                     placeholder="e.g. Diwali 20% Festive Treat"
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-stone-600 focus:bg-white"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -1281,7 +1487,7 @@ export default function OwnerDashboardClient({
                       required
                       value={offerDiscount}
                       onChange={(e) => setOfferDiscount(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-stone-600 focus:bg-white"
                     />
                   </div>
                   <div>
@@ -1291,7 +1497,7 @@ export default function OwnerDashboardClient({
                     <select
                       value={offerType}
                       onChange={(e) => setOfferType(e.target.value as OfferType)}
-                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-stone-600 focus:bg-white"
                     >
                       <option value="WELCOME">WELCOME</option>
                       <option value="BIRTHDAY">BIRTHDAY</option>
@@ -1309,7 +1515,7 @@ export default function OwnerDashboardClient({
                     value={offerTone}
                     onChange={(e) => setOfferTone(e.target.value)}
                     placeholder="e.g. Mention ginger chai and bun maska"
-                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-amber-600 focus:bg-white"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-950 outline-none focus:border-stone-600 focus:bg-white"
                   />
                 </div>
                 {offerError && (
@@ -1337,7 +1543,10 @@ export default function OwnerDashboardClient({
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                          <span
+                            className="rounded-md px-2 py-0.5 text-[11px] font-bold text-white"
+                            style={{ backgroundColor: accent }}
+                          >
                             {offer.discount_percent}% OFF
                           </span>
                           <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-stone-600">
@@ -1428,7 +1637,8 @@ export default function OwnerDashboardClient({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-amber-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-amber-800 active:scale-[0.97]"
+                      style={{ backgroundColor: accent, color: '#ffffff' }}
+                      className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-95 active:scale-[0.97]"
                     >
                       <Printer className="h-4 w-4" />
                       Print A4
@@ -1457,7 +1667,7 @@ export default function OwnerDashboardClient({
                     >
                       <span
                         className="rounded-full px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white"
-                        style={{ backgroundColor: cafe.accent_color }}
+                        style={{ backgroundColor: accent }}
                       >
                         Table {sticker.tableNumber}
                       </span>

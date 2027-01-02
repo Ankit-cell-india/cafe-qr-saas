@@ -11,13 +11,18 @@ export async function GET() {
   }
 
   const db = getDb();
-  const cafe = db
+  const cafeRow = db
     .prepare('SELECT * FROM cafes WHERE id = ?')
     .get(session.cafeId) as Cafe | undefined;
 
-  if (!cafe) {
+  if (!cafeRow) {
     return NextResponse.json({ error: 'Cafe not found' }, { status: 404 });
   }
+
+  const cafe: Cafe = {
+    ...cafeRow,
+    accent_color: cafeRow.accent_color?.trim() || '#b45309',
+  };
 
   const monthStart = getCurrentMonthStartSqlite();
 
